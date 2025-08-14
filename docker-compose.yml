@@ -1,0 +1,27 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: promptstack
+      POSTGRES_PASSWORD: promptstack
+      POSTGRES_DB: promptstack
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  api:
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: postgresql://promptstack:promptstack@db:5432/promptstack
+      API_API_CORS_ORIGINS: http://localhost:5173
+      API_ALLOW_DEV_HEADERS: "true"
+    depends_on:
+      - db
+    ports:
+      - "8000:8000"
+volumes:
+  pgdata:
+
+
