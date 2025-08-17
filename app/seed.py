@@ -12,7 +12,7 @@ def seed_static(db: Session) -> None:
         db.add(team)
 
     # Domains
-    for key, name in [("general", "General"), ("engineering", "Engineering"), ("marketing", "Marketing")]:
+    for key, name in [("app-dev", "App-Dev"), ("devops", "DevOps"), ("management", "Management"), ("hr", "HR"), ("finance", "Finance"), ("admin", "Admin")]:
         if not db.query(models.Domain).filter(models.Domain.key == key).first():
             db.add(models.Domain(key=key, name=name))
 

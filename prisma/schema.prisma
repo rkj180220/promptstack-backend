@@ -8,15 +8,17 @@ datasource db {
 }
 
 model users {
-  id          String   @id @default(uuid())
-  email       String   @unique
-  name        String
-  created_at  DateTime @default(now())
-  prompts     prompts[]
-  memberships team_memberships[]
-  user_domains user_domains[]
-  ratings     ratings[]
-  comments    comments[]
+  id            String   @id @default(uuid())
+  email         String   @unique
+  name          String
+  password_hash String?
+  avatar_url    String?
+  created_at    DateTime @default(now())
+  prompts       prompts[]
+  memberships   team_memberships[]
+  user_domains  user_domains[]
+  ratings       ratings[]
+  comments      comments[]
   prompt_user_shares prompt_user_shares[]
 }
 

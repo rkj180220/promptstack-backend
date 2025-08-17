@@ -13,6 +13,8 @@ class Settings(BaseSettings):
 
     api_cors_origins: List[AnyHttpUrl] | List[str] = [
         "http://localhost:5173",
+        "http://localhost:3000",
+        "http://localhost:3001",
     ]
 
     # OIDC/JWT config (optional for dev)

@@ -7,6 +7,10 @@ import requests
 from .config import settings
 from .prisma_client import prisma
 
+# Local JWT settings for our custom auth
+LOCAL_JWT_SECRET = "your-secret-key-change-in-production"
+LOCAL_JWT_ALGORITHM = "HS256"
+
 
 _jwks_cache: dict | None = None
 
@@ -60,26 +64,40 @@ async def get_current_user(
             raise HTTPException(status_code=400, detail="X-User-Email required")
         return await _get_or_create_user(x_user_email, x_user_name or x_user_email)
 
-    # JWT mode
-    if authorization and authorization.startswith("Bearer ") and settings.oidc_issuer:
+    # JWT mode - try our local JWT first, then OIDC
+    if authorization and authorization.startswith("Bearer "):
         token = authorization.split(" ", 1)[1]
+        
+        # Try local JWT first
         try:
-            jwks = _load_jwks()
-            options = {"verify_aud": bool(settings.oidc_audience)}
-            payload = jwt.decode(
-                token,
-                jwks,  # jose accepts dict of jwks when algorithm in header specifies key
-                options=options,
-                audience=settings.oidc_audience,
-                issuer=settings.oidc_issuer,
-            )
-            email = payload.get("email")
-            name = payload.get("name") or email
-            if not email:
-                raise HTTPException(status_code=401, detail="Token missing email claim")
-            return await _get_or_create_user(email, name)
+            payload = jwt.decode(token, LOCAL_JWT_SECRET, algorithms=[LOCAL_JWT_ALGORITHM])
+            email = payload.get("sub")
+            if email:
+                user = await prisma.users.find_unique(where={"email": email})
+                if user:
+                    return user
         except Exception:
-            raise HTTPException(status_code=401, detail="Invalid token")
+            pass
+        
+        # Fall back to OIDC if configured
+        if settings.oidc_issuer:
+            try:
+                jwks = _load_jwks()
+                options = {"verify_aud": bool(settings.oidc_audience)}
+                payload = jwt.decode(
+                    token,
+                    jwks,  # jose accepts dict of jwks when algorithm in header specifies key
+                    options=options,
+                    audience=settings.oidc_audience,
+                    issuer=settings.oidc_issuer,
+                )
+                email = payload.get("email")
+                name = payload.get("name") or email
+                if not email:
+                    raise HTTPException(status_code=401, detail="Token missing email claim")
+                return await _get_or_create_user(email, name)
+            except Exception:
+                raise HTTPException(status_code=401, detail="Invalid token")
 
     # Anonymous not allowed
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
