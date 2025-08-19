@@ -100,7 +100,11 @@ async def seed_static() -> None:
         ("automation", "Automation"),
         ("review", "Review"),
         ("testing", "Testing"),
-        ("optimization", "Optimization")
+        ("optimization", "Optimization"),
+        ("api", "api"),
+        ("api-documentation", "api documentation"),
+        ("error-handling", "error-handling"),
+        ("typescript", "typescript")
     ]:
         tag = await prisma.tags.upsert(
             where={"key": key},
@@ -172,6 +176,42 @@ async def seed_static() -> None:
             "use_count": 12,
             "avg_rating": 4.3,
             "rating_count": 4
+        },
+        {
+            "title": "API Documentation",
+            "description": "This shows how to document the API",
+            "content": "**API Documentation Guideline Prompt**\n\n1. **Overview**\n   - Briefly explain the purpose and functionality of the API.\n   - State the intended audience and typical use cases.\n\n2. **Authentication**\n   - Describe the authentication method(s) required (e.g., API key, OAuth).\n   - Provide example requests for authentication.\n\n3. **Base URL**\n   - Specify the base endpoint for all API calls.\n\n4. **Endpoints**\n   For each endpoint:\n   - **Path and Method:** (e.g., `GET /users/{id}`)\n   - **Description:** What does the endpoint do?\n   - **Request Parameters:** List and describe all required and optional parameters.\n   - **Request Example:** Show sample requests (with curl or code snippets).\n   - **Response Format:** Describe the structure of the response (JSON/XML/etc.).\n   - **Response Example:** Show a sample response.\n   - **Error Handling:** List possible error codes/messages and their meanings.\n\n5. **Rate Limits**\n   - Explain any rate limiting and how to handle it.\n\n6. **Versioning**\n   - Document the API versioning strategy (if applicable).\n\n7. **Changelog**\n   - Maintain a section for updates and changes to the API.\n\n8. **Support & Contact**\n   - Provide instructions for getting help or reporting issues.\n\n**Tip:** Use clear, consistent language and provide code samples for common programming languages where possible.",
+            "author_id": creator_user.id,  # mapped to d32d3ff9-d54c-4cca-b05b-15d8338a9d79
+            "visibility_mode": "ORG",
+            "domain_key": "app-dev",
+            "tag_keys": ["api", "documentation"],
+            "use_count": 8,
+            "avg_rating": None,
+            "rating_count": 0
+        },
+        {
+            "title": "API documentation Templates",
+            "description": "API Documentation Templates Example",
+            "content": "### Endpoint\n\n`GET /users/{id}`\n\n---\n\n**Description:**  \nRetrieves details of a specific user by their ID.\n\n---\n\n#### Request\n\n**Path Parameters:**\n| Name | Type | Required | Description       |\n|------|------|----------|-------------------|\n| id   | int  | Yes      | The user’s unique ID |\n\n**Query Parameters:**\n| Name | Type | Required | Description |\n|------|------|----------|-------------|\n| verbose | boolean | No | Include more details |\n\n**Headers:**\n| Name         | Value         | Required | Description         |\n|--------------|--------------|----------|---------------------|\n| Authorization| Bearer token | Yes      | Access token        |\n\n---\n\n#### Response\n\n**Status Codes:**\n- 200 OK\n- 404 Not Found\n\n**Body:**\n```json\n{\n  \"id\": 123,\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\"\n}\n```\n\n#### Error Response\n\n```json\n{\n  \"error\": \"User not found\"\n}\n```\n\n---\n\n#### Example CURL\n\n```bash\ncurl -X GET \"https://api.example.com/users/123\" \\\n  -H \"Authorization: Bearer <token>\"\n```",
+            "author_id": creator_user.id,  # mapped to d32d3ff9-d54c-4cca-b05b-15d8338a9d79
+            "visibility_mode": "ORG",
+            "domain_key": "app-dev",
+            "tag_keys": ["documentation", "api", "api-documentation"],
+            "use_count": 1,
+            "avg_rating": None,
+            "rating_count": 0
+        },
+        {
+            "title": "Techinical Documentation - React API Error Codes",
+            "description": "API Error Response Handler Description: Standard pattern for handling and documenting API error responses in applications",
+            "content": "// API Error Response Handler Template\n// Use this pattern for consistent error handling across all API endpoints\n\ninterface ApiError {\n  status: number;\n  code: string;\n  message: string;\n  details?: any;\n  timestamp: string;\n  path: string;\n}\n\nclass ApiErrorHandler {\n  static handle(error: any, req: Request): ApiError {\n    const timestamp = new Date().toISOString();\n    const path = req.url;\n\n    // Handle different error types\n    switch (error.constructor.name) {\n      case 'ValidationError':\n        return {\n          status: 400,\n          code: 'VALIDATION_FAILED',\n          message: 'Invalid input data',\n          details: error.details,\n          timestamp,\n          path\n        };\n\n      case 'NotFoundError':\n        return {\n          status: 404,\n          code: 'RESOURCE_NOT_FOUND',\n          message: 'Requested resource was not found',\n          timestamp,\n          path\n        };\n\n      case 'UnauthorizedError':\n        return {\n          status: 401,\n          code: 'UNAUTHORIZED',\n          message: 'Authentication required',\n          timestamp,\n          path\n        };\n\n      case 'ForbiddenError':\n        return {\n          status: 403,\n          code: 'FORBIDDEN',\n          message: 'Insufficient permissions',\n          timestamp,\n          path\n        };\n\n      default:\n        return {\n          status: 500,\n          code: 'INTERNAL_ERROR',\n          message: 'An unexpected error occurred',\n          timestamp,\n          path\n        };\n    }\n  }\n}\n\n// Usage Example:\n// app.use((error, req, res, next) => {\n//   const apiError = ApiErrorHandler.handle(error, req);\n//   res.status(apiError.status).json(apiError);\n// });",
+            "author_id": consumer_user.id,  # mapped to 0839bbe5-89af-4803-9643-182b8c001821
+            "visibility_mode": "ORG",
+            "domain_key": "app-dev",
+            "tag_keys": ["api", "error-handling", "documentation", "typescript"],
+            "use_count": 27,
+            "avg_rating": 5.0,
+            "rating_count": 3
         }
     ]
     
@@ -239,5 +279,3 @@ async def seed_static() -> None:
                     "update": {"stars": 5},
                 },
             )
-
-

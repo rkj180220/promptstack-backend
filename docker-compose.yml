@@ -15,7 +15,7 @@ services:
       context: .
     environment:
       DATABASE_URL: postgresql://promptstack:promptstack@db:5432/promptstack
-      API_API_CORS_ORIGINS: http://localhost:5173,http://localhost:3000,http://localhost:3001
+      API_API_CORS_ORIGINS: *
       API_ALLOW_DEV_HEADERS: "true"
     depends_on:
       - db
@@ -23,5 +23,3 @@ services:
       - "8000:8000"
 volumes:
   pgdata:
-
-
