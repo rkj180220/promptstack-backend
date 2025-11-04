@@ -15,8 +15,9 @@ services:
       context: .
     environment:
       DATABASE_URL: postgresql://promptstack:promptstack@db:5432/promptstack
-      API_API_CORS_ORIGINS: http://localhost:5173,http://localhost:3000,http://localhost:3001,chrome-extension://gapgoebbnkkfkhbekcabjclckkhfkejo
+      API_API_CORS_ORIGINS: http://localhost:5173,http://localhost:3000,http://localhost:3001,http://localhost:8001,chrome-extension://gapgoebbnkkfkhbekcabjclckkhfkejo
       API_ALLOW_DEV_HEADERS: "true"
+      API_AUTH_SERVICE_URL: http://localhost:8001
     depends_on:
       - db
     ports:

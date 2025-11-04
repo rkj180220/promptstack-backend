@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import List, Optional
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Query
-from ..auth import get_current_user
+from ..auth_client import get_current_user
 from ..visibility_prisma import is_prompt_visible_to_user as prisma_visible
 from .. import schemas
 from ..prisma_client import prisma
@@ -29,10 +29,9 @@ async def _validate_visibility(user, body: schemas.PromptBase):
         team_ids = set(shares.get("team_ids") or [])
         if not team_ids:
             raise HTTPException(status_code=400, detail="TEAM visibility requires team_ids")
-        # Authors must be members of shared teams
-        mems = await prisma.team_memberships.find_many(where={"user_id": user.id})
-        memberships = {m.team_id for m in mems}
-        if not team_ids.intersection(memberships):
+        # Authors must be members of shared teams - get from user context
+        user_team_ids = {t["id"] for t in user.get("teams", [])}
+        if not team_ids.intersection(user_team_ids):
             raise HTTPException(status_code=403, detail="Author must be a member of shared team(s)")
     if mode == "DOMAIN":
         domain_ids = shares.get("domain_ids") or []
@@ -54,7 +53,7 @@ async def create_prompt(body: schemas.PromptCreate, user=Depends(get_current_use
             "description": body.description,
             "content": body.content,
             "author_id": user.id,
-            "visibility_mode": body.visibility_mode,
+            "author_id": user["id"],
             "created_at": now,
             "updated_at": now,
         }
@@ -130,7 +129,7 @@ async def list_prompts(
     # Visibility check (stubbed: allow all ORG/private to author, etc.) — kept simple for MVP
     out: list[schemas.PromptOut] = []
     for p in raw:
-        if not await prisma_visible(p, user.id):
+        if not await prisma_visible(p, user["id"]):
             continue
         out.append(schemas.PromptOut(
             id=p.id, title=p.title, description=p.description, content=p.content, author_id=p.author_id,
@@ -150,7 +149,7 @@ async def get_prompt(prompt_id: str, user=Depends(get_current_user)):
     })
     if not p:
         raise HTTPException(status_code=404, detail="Not found")
-    if not await prisma_visible(p, user.id):
+    if not await prisma_visible(p, user["id"]):
         raise HTTPException(status_code=404, detail="Not found")
     return schemas.PromptOut(
         id=p.id, title=p.title, description=p.description, content=p.content, author_id=p.author_id,
@@ -170,7 +169,7 @@ async def update_prompt(
     prompt = await prisma.prompts.find_unique(where={"id": prompt_id})
     if not prompt:
         raise HTTPException(status_code=404, detail="Not found")
-    if prompt.author_id != user.id:
+    if prompt.author_id != user["id"]:
         raise HTTPException(status_code=403, detail="Only author can update")
     data = {}
     for field in ["title", "description", "content", "visibility_mode"]:
@@ -219,7 +218,7 @@ async def increment_use(prompt_id: str, user=Depends(get_current_user)):
     p0 = await prisma.prompts.find_unique(where={"id": prompt_id}, include={
         "prompt_team_shares": True, "prompt_domain_shares": True, "prompt_user_shares": True
     })
-    if not p0 or not await prisma_visible(p0, user.id):
+    if not p0 or not await prisma_visible(p0, user["id"]):
         raise HTTPException(status_code=404, detail="Not found")
     p = await prisma.prompts.update(where={"id": prompt_id}, data={"use_count": {"increment": 1}})
     return {"ok": True, "use_count": p.use_count}
@@ -235,13 +234,13 @@ async def rate_prompt(
     p0 = await prisma.prompts.find_unique(where={"id": prompt_id}, include={
         "prompt_team_shares": True, "prompt_domain_shares": True, "prompt_user_shares": True
     })
-    if not p0 or not await prisma_visible(p0, user.id):
+    if not p0 or not await prisma_visible(p0, user["id"]):
         raise HTTPException(status_code=404, detail="Not found")
-    existing = await prisma.ratings.find_unique(where={"prompt_id_user_id": {"prompt_id": prompt_id, "user_id": user.id}})
+    existing = await prisma.ratings.find_unique(where={"prompt_id_user_id": {"prompt_id": prompt_id, "user_id": user["id"]}})
     if existing:
         await prisma.ratings.update(where={"id": existing.id}, data={"stars": body.stars})
     else:
-        await prisma.ratings.create(data={"prompt_id": prompt_id, "user_id": user.id, "stars": body.stars})
+        await prisma.ratings.create(data={"prompt_id": prompt_id, "user_id": user["id"], "stars": body.stars})
     # recompute
     rows = await prisma.ratings.find_many(where={"prompt_id": prompt_id})
     count = len(rows)
@@ -256,7 +255,7 @@ async def list_comments(prompt_id: str, user=Depends(get_current_user)):
     p0 = await prisma.prompts.find_unique(where={"id": prompt_id}, include={
         "prompt_team_shares": True, "prompt_domain_shares": True, "prompt_user_shares": True
     })
-    if not p0 or not await prisma_visible(p0, user.id):
+    if not p0 or not await prisma_visible(p0, user["id"]):
         raise HTTPException(status_code=404, detail="Not found")
     comments = await prisma.comments.find_many(where={"prompt_id": prompt_id}, order={"created_at": "desc"})
     return comments
@@ -268,9 +267,9 @@ async def create_comment(prompt_id: str, body: schemas.CommentCreate, user=Depen
     p0 = await prisma.prompts.find_unique(where={"id": prompt_id}, include={
         "prompt_team_shares": True, "prompt_domain_shares": True, "prompt_user_shares": True
     })
-    if not p0 or not await prisma_visible(p0, user.id):
+    if not p0 or not await prisma_visible(p0, user["id"]):
         raise HTTPException(status_code=404, detail="Not found")
-    comment = await prisma.comments.create(data={"prompt_id": prompt_id, "user_id": user.id, "text": body.text})
+    comment = await prisma.comments.create(data={"prompt_id": prompt_id, "user_id": user["id"], "text": body.text})
     return comment
 
 

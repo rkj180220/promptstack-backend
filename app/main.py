@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .prisma_client import connect as prisma_connect, disconnect as prisma_disconnect
 from .seed_prisma import seed_static
-from .routers import health, users, taxonomy, prompts, leaderboard, auth
+from .routers import health, users, taxonomy, prompts, leaderboard
 
 
 def create_app() -> FastAPI:
@@ -20,6 +20,7 @@ def create_app() -> FastAPI:
         "http://localhost:3000",
         "http://localhost:3001",
         "http://localhost:5173",
+        "http://localhost:8001",  # Auth service
     ])
     app.add_middleware(
         CORSMiddleware,
@@ -29,9 +30,8 @@ def create_app() -> FastAPI:
         allow_headers=["*"]
     )
 
-    # Routers
+    # Routers (auth is now handled by separate auth service)
     app.include_router(health.router)
-    app.include_router(auth.router)
     app.include_router(users.router)
     app.include_router(taxonomy.router)
     app.include_router(prompts.router)

@@ -1,25 +1,46 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
+import requests
 
-from ..auth import get_current_user
-from .. import schemas
+from ..auth_client import get_current_user
+from ..config import settings
 from ..prisma_client import prisma
+from .. import schemas
 
 router = APIRouter(prefix="", tags=["taxonomy"])
 
 
 @router.get("/teams", response_model=list[schemas.Team])
 async def get_teams(user=Depends(get_current_user)):
-    memberships = await prisma.team_memberships.find_many(where={"user_id": user.id}, include={"team": True})
-    teams = [schemas.Team(id=m.team.id, name=m.team.name) for m in memberships if m.team and m.team.is_active]
-    return teams
+    """Fetch teams from auth service"""
+    try:
+        response = requests.get(
+            f"{settings.auth_service_url}/teams",
+            headers={"X-User-Email": user["email"]},
+            timeout=5
+        )
+        response.raise_for_status()
+        return response.json()
+    except requests.RequestException:
+        # Fallback to empty list if auth service unavailable
+        return []
 
 
 @router.get("/domains", response_model=list[schemas.Domain])
 async def get_domains(user=Depends(get_current_user)):
-    doms = await prisma.domains.find_many(where={"is_active": True})
-    return [schemas.Domain(id=d.id, key=d.key, name=d.name, parent_domain_id=d.parent_domain_id) for d in doms]
+    """Fetch domains from auth service"""
+    try:
+        response = requests.get(
+            f"{settings.auth_service_url}/domains/all",
+            headers={"X-User-Email": user["email"]},
+            timeout=5
+        )
+        response.raise_for_status()
+        return response.json()
+    except requests.RequestException:
+        # Fallback to empty list if auth service unavailable
+        return []
 
 
 @router.get("/tags", response_model=list[schemas.Tag])

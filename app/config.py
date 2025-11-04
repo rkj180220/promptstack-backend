@@ -17,6 +17,9 @@ class Settings(BaseSettings):
         "http://localhost:3001",
     ]
 
+    # Auth service URL
+    auth_service_url: str = "http://localhost:8001"
+
     # OIDC/JWT config (optional for dev)
     oidc_issuer: str | None = None
     oidc_audience: str | None = None

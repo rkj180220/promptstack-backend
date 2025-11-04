@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Query
 
-from ..auth import get_current_user
-from .. import schemas
+from ..auth_client import get_current_user
 from ..prisma_client import prisma
+from .. import schemas
 
 router = APIRouter(prefix="/leaderboard", tags=["leaderboard"])
 
