@@ -52,8 +52,7 @@ async def create_prompt(body: schemas.PromptCreate, user=Depends(get_current_use
             "title": body.title,
             "description": body.description,
             "content": body.content,
-            "author_id": user.id,
-            "author_id": user["id"],
+            "author_id": user.get("id") or user.id,
             "created_at": now,
             "updated_at": now,
         }
